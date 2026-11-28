@@ -1,9 +1,10 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 // Banco de testes do PokeIdle Piloto: roda os scripts do mundo MAIN num "navegador" falso.
 import vm from 'node:vm';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const AQUI = path.dirname(new URL(import.meta.url).pathname);
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
 const RAIZ = path.resolve(AQUI, '../extension/src');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

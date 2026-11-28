@@ -38,5 +38,50 @@ ok(rev[10] === 1 && rev[11] === 9 && rev[12] === 0 && rev[13] === 7, `revendáve
 // custo: a compra com clique não conta como "do radar"
 const compras = Rv.juntarCompras(registro, historico);
 ok(compras.filter((c) => c.nome === 'Leaf Stone' && c.doRadar).length === 0, 'juntarCompras: clique não é doRadar');
+
+// ---- 1.53.16: compra automática "sem resposta" e parcial não é sua ---------------------------
+const t2 = t + 10 * 60 * 1000;
+const hist2 = [
+  { id: 11, descricao: '80× Metal Stone', bruto: 800000, em: t2 + 5000, moeda: 'gold' }, // radar, sem resposta
+  { id: 12, descricao: '40× Fire Stone', bruto: 200000, em: t2 + 6000, moeda: 'gold' },  // radar, veio em 2 linhas
+  { id: 13, descricao: '40× Fire Stone', bruto: 200000, em: t2 + 7000, moeda: 'gold' },
+  { id: 14, descricao: '80× Leaf Stone', bruto: 400000, em: t2 + 8000, moeda: 'gold' },  // radar
+  { id: 15, descricao: '10× Leaf Stone', bruto: 50000, em: t2 + 9000, moeda: 'gold' },   // sua, junto com a do radar
+  { id: 16, descricao: '1× Water Stone', bruto: 9000, em: t2 + 9000, moeda: 'gold' },    // sua; o radar tentou e perdeu
+];
+const reg2 = [
+  { nome: 'METAL STONE', qtd: 80, preco: 10000, resultado: 'sem-resposta', automatica: true, enviadoEm: t2, em: t2 - 3000 },
+  { nome: 'Fire Stone', qtd: 80, preco: 5000, resultado: 'ganhou', automatica: true, enviadoEm: t2 + 1000, em: t2 },
+  { nome: 'Leaf Stone', qtd: 80, preco: 5000, resultado: 'ganhou', automatica: true, enviadoEm: t2 + 2000, em: t2 + 1000 },
+  { nome: 'Water Stone', qtd: 1, preco: 9000, resultado: 'perdeu', automatica: true, enviadoEm: t2 + 3000, em: t2 + 2000 },
+];
+const inv2 = { 'Metal Stone': 80, 'Fire Stone': 80, 'Leaf Stone': 90, 'Water Stone': 1 };
+const r4 = Rv.atualizarManuais(null, { registro: reg2, historico: hist2, inventarioPorNome: inv2 });
+ok(!r4.livro.itens['Metal Stone'], `sem resposta não protege (Metal Stone): ${JSON.stringify(r4.livro.itens)}`);
+ok(!r4.livro.itens['Fire Stone'], 'radar em 2 linhas de 40 não protege');
+ok(r4.livro.itens['Leaf Stone'] === 10, `sua de 10 junto com a do radar: protegida 10 → ${r4.livro.itens['Leaf Stone']}`);
+ok(r4.livro.itens['Water Stone'] === 1, 'radar que perdeu não engole a sua compra');
+
+// nome em outra caixa (catálogo x histórico) conta a proteção
+const cat2 = new Map([[20, { nome: 'metal stone', categoria: 'stone' }]]);
+const rev2 = Rv.inventarioRevendavel({ 20: 80 }, cat2, { manuais: { itens: { 'Metal Stone': 10 } }, reservarPedras: 2 });
+ok(rev2[20] === 70, `proteção com outra caixa: 80-10=${rev2[20]}`);
+
+// ---- 1.53.16: reparo único do livro sujo -----------------------------------------------------
+const sujo = { itens: { 'Metal Stone': 80, 'Rock Stone': 3 }, pokemons: [555], vistos: ['1', '2'] };
+const limpo = Rv.repararManuais(sujo);
+ok(Object.keys(limpo.itens).length === 0 && limpo.reparo15316 === true, 'reparo zera a proteção dos itens');
+ok(limpo.pokemons.includes(555), 'reparo mantém os pokémon comprados à mão');
+const r5 = Rv.atualizarManuais(limpo, { registro: reg2, historico: hist2, inventarioPorNome: inv2 });
+ok(!r5.livro.itens['Metal Stone'] && r5.livro.reparo15316 === true, 'depois do reparo, a compra do radar continua revendável');
+
+// ---- 1.53.17: itensPresos (comprados no Mercado, presos à conta pelo jogo v1.474) ------------
+const rev3 = Rv.inventarioRevendavel({ 10: 4, 11: 10, 12: 5 }, catalogo, { itensPresos: { 10: 3, 11: 10, 12: 0 } });
+ok(rev3[10] === 1 && rev3[11] === 0 && rev3[12] === 5, `itensPresos desconta do revendável: Rock 4-3=1, Fire 10-10=0, Leaf 5-0=5 → ${JSON.stringify(rev3)}`);
+
+// itensPresos não duplica com proteção manual
+const rev4 = Rv.inventarioRevendavel({ 10: 5 }, catalogo, { manuais: { itens: { 'Rock Stone': 3 } }, itensPresos: { 10: 3 } });
+ok(rev4[10] === 2, `itensPresos e manuais não duplicam (Math.max): 5-3=2 → ${rev4[10]}`);
+
 console.log(falhas ? `FALHARAM ${falhas}` : 'TUDO PASSOU');
 process.exit(falhas ? 1 : 0);
