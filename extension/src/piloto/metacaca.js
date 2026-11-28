@@ -444,6 +444,8 @@
   let andando = false;
   async function tique() {
     if (!cfg.ligado || andando || !eu || !welcome) return;
+    const cont = PIH.contagemDoJogo ? PIH.contagemDoJogo() : null;
+    if (cont && !cont.conectado) return;
     if (!PIH.cofre || !PIH.cofre.liberado || !PIH.cofre.liberado('metacaca')) { st.motivo = 'Piloto desligado (ou disjuntor)'; return; }
     andando = true;
     try {

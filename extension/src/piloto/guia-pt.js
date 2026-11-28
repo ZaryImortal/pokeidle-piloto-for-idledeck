@@ -27,6 +27,36 @@
       { t: 'Ajuda sempre à mão', x: 'O ? de cada linha explica o que ela faz. Embaixo do menu ficam Relatar bug, Procurar atualização e o idioma. Este guia volta no botão ? lá em cima.' },
     ],
     novidades: {
+      '1.53.20': [
+        "Procurar atualização: corrigido travamento em 'procurando…' no IdleDeck com proteção de timeout e tratamento de comunicação entre processos.",
+        "Compatibilidade IdleDeck: corrigida recursão no service worker e importação dos módulos de estatísticas/histórico."
+      ],
+      '1.53.19': [
+        "Procurar atualização: adicionado delay de 30 s com contagem regressiva entre buscas manuais para evitar limite de requisições (rate-limit) no GitHub.",
+        "Botão de busca agora fica desabilitado temporariamente durante o cooldown para impedir cliques repetidos."
+      ],
+      '1.53.18': [
+        "Verificador de atualizações: consulta direta pelo branch principal (main) do repositório ZaryImortal/pokeidle-piloto-for-idledeck, sem depender da criação de releases no GitHub.",
+        "Suporte a itens presos à conta (jogo v1.474): nunca tenta revender itens comprados no Mercado, preservando drops da hunt para venda.",
+        "Assinatura do painel: 'feito por Dreds & Zary'."
+      ],
+      '1.53.17': [
+        "Itens presos à conta (jogo v1.474): suporte oficial a itensPresos. O jogo impede revenda de itens comprados no Mercado ('presos à sua conta: dá para usar, não dá para anunciar'); o Piloto agora desconta os itens presos e nunca tenta anunciá-los.",
+        "Tratamento de erro de anúncio: detecção de market.itemPreso com bloqueio de re-tentativa.",
+        "Repositório e assinatura: atualizado repositório para ZaryImortal/pokeidle-piloto-for-idledeck e assinatura do painel para 'feito por Dreds & Zary'."
+      ],
+      '1.53.16': [
+        "Revenda de pedras: a compra automática que ficava 'sem resposta' era contada como sua e nunca era revendida — só saíam as pedras dropadas na hunt. Agora o radar reconhece essa compra e revende o que comprou barato, mantendo a reserva de 2 de cada tipo e o que você comprou à mão.",
+        "Reparo único do livro de compras à mão: as pedras compradas barato pelo radar voltam a ser anunciadas."
+      ],
+      '1.53.15': [
+        "Vender Stones: dica dos botões Gemas e Ouro agora exibe '(Mantém 2 de cada tipo)', explicando a reserva automática de segurança para evolução."
+      ],
+      '1.53.14': [
+        "Persistência no modo Automático: religar o Automático ou reconectar não sobrescreve mais as opções que você desligou (como 'Montar o time sozinho', 'Fazer sozinho', 'Troca de hunt', 'Rodízio', 'Torneios', etc.).",
+        "Proteção contra desconexão: 'Caçar o meta' e 'Fazer sozinho' conferem conexão ativa com o jogo e não disparam enquanto o jogo estiver desconectado.",
+        "Perfil do Radar atualizado para manter preferências salvas ao reativar o modo Automático."
+      ],
       '1.53.13': [
         "Correção principal: as escolhas [Off | Gemas | Ouro] das vendas agora ficam salvas de verdade (antes o clique só mudava a cor).",
         "Raridades e escolhas de venda não voltam mais para Off ao recarregar a página.",

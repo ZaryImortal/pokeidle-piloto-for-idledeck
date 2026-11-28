@@ -16,8 +16,11 @@
   const esc = K.esc;
   const tr = (x) => { try { return PIH.idioma && PIH.idioma.traduzir ? PIH.idioma.traduzir(x) : x; } catch { return x; } };
 
-  const REPO = 'DredsGG/pokeidle-piloto';
+  const REPO = 'ZaryImortal/pokeidle-piloto-for-idledeck';
   const GH_NOVO = `https://github.com/${REPO}/issues/new`;
+  const COOLDOWN_CHECAR_MS = 30_000;
+  let ultimoCliqueChecar = 0;
+  let timerProcurando = null;
 
   let upd = {};
   let status = null; // 'procurando' | 'nenhuma' | 'erro' | 'baixado' | 'aplicando' | 'loja'
@@ -26,7 +29,10 @@
   document.addEventListener('piloto:upd-resposta', (ev) => {
     let d = {};
     try { d = JSON.parse(ev.detail) || {}; } catch { return; }
-    if (d.acao === 'checar') status = d.erro ? 'erro' : (d.r && d.r.erro ? 'erro' : (d.r && d.r.disponivel ? null : 'nenhuma'));
+    if (d.acao === 'checar') {
+      if (timerProcurando) { clearTimeout(timerProcurando); timerProcurando = null; }
+      status = d.erro ? 'erro' : (d.r && d.r.erro ? 'erro' : (d.r && d.r.disponivel ? null : 'nenhuma'));
+    }
     if (d.acao === 'aplicar') status = d.erro ? 'erro' : d.r && d.r.modo === 'firefox' ? 'firefox' : d.r && d.r.modo === 'firefox-temporario' ? 'firefox-temporario' : d.r && d.r.status === 'baixado' ? 'baixado' : d.r && d.r.modo === 'loja' ? (d.r.status === 'aplicando' ? 'aplicando' : 'loja') : 'erro';
     pintar();
   });
@@ -89,12 +95,23 @@
 
   function htmlBotoes() {
     const procurando = status === 'procurando';
-    const st = procurando ? 'procurando…' : upd.disponivel ? `v${upd.ultima} disponível` : status === 'nenhuma' ? 'você está na última versão' : status === 'erro' || (status && upd.erro) ? 'não deu para procurar agora' : '';
+    const agora = Date.now();
+    const decorrido = agora - ultimoCliqueChecar;
+    const restamSeg = Math.max(0, Math.ceil((COOLDOWN_CHECAR_MS - decorrido) / 1000));
+    const emEspera = status === 'espera' && restamSeg > 0;
+    const st = procurando ? 'procurando…'
+      : emEspera ? `aguarde ${restamSeg} s para procurar de novo`
+      : upd.disponivel ? `v${upd.ultima} disponível`
+      : status === 'nenhuma' ? 'você está na última versão'
+      : status === 'erro' || (status && upd.erro) ? 'não deu para procurar agora' : '';
+    const dicaBotao = procurando ? 'Procurando atualização…'
+      : restamSeg > 0 ? `Aguarde ${restamSeg} s para procurar de novo`
+      : 'Procurar versão nova no GitHub';
     return `<div class="plt-sup-bts">
       <button type="button" class="plt-sup-bt" data-sup="bug" title="Relatar um bug para o Dreds" aria-expanded="${bugAberto}">${ICO_BUG}<span>${esc(tr('Relatar bug'))}</span></button>
-      <button type="button" class="plt-sup-bt${procurando ? ' gira' : ''}" data-sup="checar" title="Procurar versão nova no GitHub">${ICO_UPD}<span>${esc(tr('Procurar atualização'))}</span></button>
+      <button type="button" class="plt-sup-bt${procurando ? ' gira' : ''}" data-sup="checar" title="${esc(dicaBotao)}"${procurando || restamSeg > 0 ? ' disabled' : ''}>${ICO_UPD}<span>${esc(tr('Procurar atualização'))}</span></button>
       ${PIH.apoiar ? `<button type="button" class="plt-sup-bt plt-sup-apoiar" data-sup="apoiar" aria-haspopup="dialog"><span>${esc(tr('Apoiar'))}</span><span class="plt-sup-coracao" aria-hidden="true">♥</span></button>` : ''}
-    </div>${st ? `<div class="plt-sup-st${upd.disponivel ? ' novo' : status === 'nenhuma' ? ' ok' : status === 'procurando' ? ' busca' : ' erro'}">${upd.disponivel ? '' : status === 'nenhuma' ? '<i aria-hidden="true">✓</i>' : ''}<span>${esc(tr(st))}</span></div>` : ''}`;
+    </div>${st ? `<div class="plt-sup-st${upd.disponivel ? ' novo' : status === 'nenhuma' ? ' ok' : status === 'procurando' || emEspera ? ' busca' : ' erro'}">${upd.disponivel ? '' : status === 'nenhuma' ? '<i aria-hidden="true">✓</i>' : ''}<span>${esc(tr(st))}</span></div>` : ''}`;
   }
   function htmlCartoes() {
     let out = '';
@@ -127,6 +144,9 @@
   let ultimoBts = '';
   let ultimoCartoes = '';
   function pintar() {
+    if ((status === 'espera' || status === 'procurando') && Date.now() - ultimoCliqueChecar >= COOLDOWN_CHECAR_MS) {
+      status = upd.disponivel ? null : 'nenhuma';
+    }
     const j = document.querySelector('.plt-janela:not(.plt-janela-time)');
     if (!j) { ultimoBts = ''; ultimoCartoes = ''; return; }
     const bts = j.querySelector('[data-suporte-bts]');
@@ -157,7 +177,27 @@
     if (a === 'apoiar') { PIH.apoiar?.abrir?.(b); return; } // 1.47.1: regra 16
     if (a === 'bug') { bugAberto = !bugAberto; pintar(); if (bugAberto) setTimeout(() => document.querySelector('[data-sup-oque]')?.focus(), 50); return; }
     if (a === 'bug-fechar') { bugAberto = false; pintar(); return; }
-    if (a === 'checar') { status = 'procurando'; pintar(); pedir('checar'); return; }
+    if (a === 'checar') {
+      const agora = Date.now();
+      const decorrido = agora - ultimoCliqueChecar;
+      if (decorrido < COOLDOWN_CHECAR_MS && status !== 'procurando') {
+        status = 'espera';
+        pintar();
+        return;
+      }
+      ultimoCliqueChecar = agora;
+      status = 'procurando';
+      pintar();
+      if (timerProcurando) clearTimeout(timerProcurando);
+      timerProcurando = setTimeout(() => {
+        if (status === 'procurando') {
+          status = upd.disponivel ? null : (upd.erro ? 'erro' : 'nenhuma');
+          pintar();
+        }
+      }, 10_000);
+      pedir('checar');
+      return;
+    }
     if (a === 'aplicar') { status = 'aplicando'; pintar(); pedir('aplicar'); return; }
     if (a === 'depois') { upd.dispensada = upd.ultima; status = null; pintar(); pedir('dispensar', { versao: upd.ultima || null }); return; }
     if (a === 'visto') { upd.acabouDe = null; pintar(); pedir('dispensar', { limparAviso: true }); return; }

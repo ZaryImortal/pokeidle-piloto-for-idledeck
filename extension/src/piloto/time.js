@@ -668,6 +668,8 @@
     return iniciarSessao('você atualizou o time pelo meta') ? `indo ao Centro: entra ${pv.entra.map((x) => x.p.nome).join(', ')}` : (st.motivo || 'não deu para ir ao Centro agora');
   }
   async function cacarOsQueFaltam() {
+    const cont = PIH.contagemDoJogo ? PIH.contagemDoJogo() : null;
+    if (!cont || !cont.conectado) return 'sem conexão com o jogo';
     if (!PIH.metaCaca) return 'o Caçar o meta não carregou';
     if (PIH.metaCaca.ativo()) return 'o Caçar o meta já está ligado';
     await PIH.metaCaca.definir('recorte', recorteMeta());
@@ -696,6 +698,8 @@
   }
   async function tiqueMetaAuto() {
     if (!cfg.metaAuto || !eu || !campoAuto() || st.sessao) return;
+    const cont = PIH.contagemDoJogo ? PIH.contagemDoJogo() : null;
+    if (!cont || !cont.conectado) { autoVisto = { chave: '', desde: 0 }; return; }
     if (!PIH.cofre || !PIH.cofre.liberado || !PIH.cofre.liberado('time')) return;
     anotarSemHunt();
     if ((PIH.metaCaca && PIH.metaCaca.ativo()) || (PIH.cacadas && PIH.cacadas.ativo && PIH.cacadas.ativo()) || (PIH.farm && PIH.farm.ativo && PIH.farm.ativo())) { autoVisto = { chave: '', desde: 0 }; return; }
@@ -1084,8 +1088,17 @@
     }
   }
 
-  function aplicar(o) {
-    if (o && typeof o.campoAuto === 'boolean') { cfg.campoAuto = o.campoAuto; gravar(); }
+  // 1.53.14: respeita o que o usuário configurou (não sobrescreve false com true ao religar/reconectar).
+  function aplicar(o, forcar = false) {
+    const s = (() => { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null') || {}; } catch { return {}; } })();
+    if (o && typeof o.campoAuto === 'boolean') {
+      const salvo = typeof s.campoAuto === 'boolean';
+      if (forcar || !salvo) { cfg.campoAuto = o.campoAuto; gravar(); }
+    }
+    if (o && typeof o.metaAuto === 'boolean') {
+      const salvo = typeof s.metaAuto === 'boolean';
+      if (forcar || !salvo) { cfg.metaAuto = o.metaAuto; gravar(); }
+    }
   }
   // 1.26: o Caçar o meta completou → o time segue os do meta (sem cadeado), no campo e no PvP.
   // `soltar`: os cadeados que o 1.24/1.25 pôs (só sai o cadeado se a lista for exatamente aquela).

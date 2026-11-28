@@ -27,6 +27,36 @@
       { t: 'Help is always at hand', x: 'The ? on each row explains what it does. Report bug, Check for updates and the language are below the menu. This guide comes back with the ? button at the top.' },
     ],
     novidades: {
+      '1.53.20': [
+        "Check for updates: fixed indefinite hanging on 'checking…' in IdleDeck with timeout safeguards and resilient IPC messaging.",
+        "IdleDeck compatibility: fixed service worker recursive self-import and module paths for statistics/history."
+      ],
+      '1.53.19': [
+        "Check for updates: added a 30s delay with countdown between manual checks to prevent GitHub rate-limiting.",
+        "Check button is temporarily disabled during cooldown to prevent spam clicking."
+      ],
+      '1.53.18': [
+        "Update checker: directly checks the main branch of the ZaryImortal/pokeidle-piloto-for-idledeck repository, working without requiring GitHub releases.",
+        "Account-bound items support (game v1.474): never attempts to resell items bought on the Market, keeping hunt drops for sale.",
+        "Panel signature: 'made by Dreds & Zary'."
+      ],
+      '1.53.17': [
+        "Account-bound items (game v1.474): official support for itensPresos. The game prevents reselling items bought on the Market ('bound to your account: can use, cannot list'); the Pilot now discounts bound items and never attempts to list them.",
+        "Listing error handling: detection of market.itemPreso with cooldown against retrying.",
+        "Repository and signature: updated repository to ZaryImortal/pokeidle-piloto-for-idledeck and panel signature to 'made by Dreds & Zary'."
+      ],
+      '1.53.16': [
+        "Stone resale: automatic purchases that ended as 'no response' were counted as yours and never resold — only stones dropped in the hunt were listed. The radar now recognises that purchase and resells what it bought cheap, keeping the 2-of-each-type reserve and what you bought by hand.",
+        "One-time repair of the manual purchase book: stones bought cheap by the radar are listed again."
+      ],
+      '1.53.15': [
+        "Sell Stones: tooltip on Gems and Gold buttons now displays '(Keeps 2 of each type)', clarifying the automatic safety reserve for evolution."
+      ],
+      '1.53.14': [
+        "Persistence in Automatic mode: re-enabling Automatic mode or reconnecting no longer overwrites options you turned off (such as 'Build team alone', 'Do alone', 'Hunt switch', 'Rotation', 'Tournaments', etc.).",
+        "Disconnect protection: 'Hunt meta' and 'Do alone' check active game connection and will not trigger while disconnected.",
+        "Radar profile updated to preserve saved preferences when re-engaging Automatic mode."
+      ],
       '1.53.13': [
         "Main fix: the [Off | Gems | Gold] sale choices are now actually saved (before, a click only changed the color).",
         "Rarities and sale choices no longer reset to Off after reloading the page.",

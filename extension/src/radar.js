@@ -74,7 +74,7 @@
     configCarregada: false,
     catalogo: new Map(),
     catalogoSalvo: '',
-    conta: { id: null, gold: null, itens: null },
+    conta: { id: null, gold: null, itens: null, itensPresos: {} },
     amostrasRelogio: [],
     socketAberto: false,
     retentar: new Map(), // 1.34.1: anúncioId -> compra automática que não saiu com a conexão caída
@@ -1318,9 +1318,13 @@
     // 1.27: a pedra comprada para o time evoluir não entra na revenda
     // 1.53.6: com a revenda automática ligada, ficam 2 pedras de cada tipo no estoque para evoluir
     // um pokémon que aparecer, sem precisar comprar.
-    const inventario = auto
-      ? Rv.inventarioRevendavel(s.conta.itens || {}, s.catalogo, { manuais: s.revenda.manuais, pedrasDoTime: pedrasDoTimeAgora(), reservarPedras: s.config.revendaAutomatica ? Rv.PEDRAS_POR_TIPO : 0 })
-      : (s.conta.itens || {});
+    // 1.53.17: itensPresos (comprados no Mercado, presos à conta) nunca entram na revenda
+    const inventario = Rv.inventarioRevendavel(s.conta.itens || {}, s.catalogo, {
+      manuais: auto ? s.revenda.manuais : null,
+      pedrasDoTime: pedrasDoTimeAgora(),
+      reservarPedras: auto && s.config.revendaAutomatica ? Rv.PEDRAS_POR_TIPO : 0,
+      itensPresos: s.conta.itensPresos || {},
+    });
     const sugestoes = Rv.montarSugestoes({ inventario, catalogo: s.catalogo, config: s.config, livros: s.livros, meus, compras, resumo, meuId: s.conta.id, ocultos: s.revenda.ocultos, agora: agoraServidor() }).filter((sg) => !pedraGuardada(sg.itemId));
     return { meus, sugestoes };
   }
@@ -1769,7 +1773,14 @@
     if (!s.revenda.manuaisProntos || !s.revenda.registroEm || !s.revenda.historico) return;
     const porNome = {};
     for (const [id, q] of Object.entries(s.conta.itens || {})) { const it = s.catalogo.get(Number(id)); if (it && it.nome) porNome[it.nome] = (porNome[it.nome] || 0) + (Number(q) || 0); }
-    const r = Rv.atualizarManuais(s.revenda.manuais, { registro: s.revenda.registro || [], historico: s.revenda.historico.linhas || [], inventarioPorNome: porNome });
+    // 1.53.16: a compra recém-feita pode ainda não ter chegado ao banco quando o histórico é lido.
+    // Junta os avisos da memória que já têm resultado, senão a linha viraria "comprada à mão".
+    const registro = [...(s.revenda.registro || [])];
+    for (const a of s.alertas.values()) {
+      if (!a || !a.resultado || registro.some((r) => r && r.anuncioId === a.anuncioId)) continue;
+      registro.push(a);
+    }
+    const r = Rv.atualizarManuais(s.revenda.manuais, { registro, historico: s.revenda.historico.linhas || [], inventarioPorNome: porNome });
     s.revenda.manuais = r.livro;
     s.revenda.manuaisEm = Date.now();
     if (r.mudou) { const st = ponte.storage(); if (st) st.set({ [CHAVE_MANUAIS]: r.livro }).catch(erro); }
@@ -1822,7 +1833,7 @@
     try {
       const agora = Date.now();
       if (forcar || agora - s.revenda.registroEm > MEUS_VALE_MS) {
-        s.revenda.registro = (await sw({ tipo: 'alertas:listar', limite: 500 })) || [];
+        s.revenda.registro = (await sw({ tipo: 'alertas:avisos', limite: 2000 })) || [];
         s.revenda.registroEm = Date.now();
         try { atualizarLivroManual(); } catch (e) { erro(e); }
       }
@@ -1909,8 +1920,17 @@
     let pedido;
     if (tipo === 'criar') {
       const tem = Number((s.conta.itens || {})[item.id]) || 0;
+      const preso = Number((s.conta.itensPresos || {})[item.id]) || 0;
+      const livres = Math.max(0, tem - preso);
       const q = Math.floor(Number(qtd));
-      if (!(q >= 1 && q <= tem)) { marcarAcao(item.id, 'erro', `Você tem ${fmtN(tem)} unidades.`); return; }
+      if (!(q >= 1 && q <= livres)) {
+        if (livres === 0 && preso > 0) {
+          marcarAcao(item.id, 'erro', `Seus ${fmtN(preso)} foram comprados no Mercado e ficam presos à conta.`);
+        } else {
+          marcarAcao(item.id, 'erro', `Você tem ${fmtN(livres)} unidades para vender (${fmtN(preso)} presas à conta).`);
+        }
+        return;
+      }
       pedido = { t: 'market.criar', tipo: 'item', itemId: item.id, qtd: q, preco: p, moeda: moedaFinal };
     } else if (tipo === 'editar') {
       if (!Number.isInteger(anuncioId)) return;
@@ -1974,6 +1994,8 @@
       'market.shinySoGemas': 'Pokémon shiny só se anuncia em Gemas.',
       'skin.travaVenda': 'Pokémon com skin vestida não se anuncia: tire a skin no jogo.',
       'market.estadiaSemSaldo': 'O saldo não paga a diária dos dias escolhidos.',
+      'market.itemPreso': d.msg || 'Item comprado no Mercado fica preso à conta e não pode ser anunciado.',
+      'market.itemPresoParte': d.msg || 'Parte dos itens foi comprada no Mercado e fica presa à conta.',
     };
     marcarVoo(voo, 'erro', textos[d.chave] || d.msg || d.chave || 'Erro do servidor.');
     if (d.chave === 'market.travaItemAberto') lerMeus().catch(erro);
@@ -1982,6 +2004,7 @@
       if (d.chave === 'market.travaItemEspera' || d.chave === 'market.editarEspera') segurar(voo.itemId, (min ?? 5) * 60000);
       else if (d.chave === 'market.retencaoEditar') segurar(voo.itemId, 2 * 60000);
       else if (d.chave === 'market.travaItemAberto') segurar(voo.itemId, 60000);
+      else if (d.chave === 'market.itemPreso' || d.chave === 'market.itemPresoParte') segurar(voo.itemId, 24 * 3600 * 1000);
     }
     return true;
   }
@@ -2248,8 +2271,11 @@
         await st.set({ 'radar:auto-escolhas': pres });
       }
       const base = { ...atual };
-      if (d.recarga) {
-        for (const [k, v] of Object.entries(perfil)) if (nuncaSalvo(k)) base[k] = v;
+      if (d.recarga || d.modo === 'automatico') {
+        for (const [k, v] of Object.entries(perfil)) {
+          if (k === 'radarLigado') base[k] = v;
+          else if (nuncaSalvo(k)) base[k] = v;
+        }
         for (const [k, v] of Object.entries(escolhas)) if (nuncaSalvo(k)) base[k] = v;
       } else {
         Object.assign(base, perfil, escolhas);
@@ -2355,6 +2381,13 @@
     const salvo = await st.get([Config.CHAVE, CHAVE_GASTO, CHAVE_MANUAIS, CHAVE_PEDRAS_TIME]);
     s.gastoDia = salvo[CHAVE_GASTO] || null;
     s.revenda.manuais = salvo[CHAVE_MANUAIS] || Rv.livroManualVazio();
+    // 1.53.16: reparo único do livro dos comprados à mão. Compras automáticas "sem resposta" eram
+    // contadas como suas e o que o radar comprou barato nunca era revendido. Zera a proteção dos
+    // itens e relê "Suas compras" com a regra nova (os pokémon comprados à mão continuam).
+    if (s.revenda.manuais.reparo15316 !== true) {
+      s.revenda.manuais = Rv.repararManuais(s.revenda.manuais);
+      st.set({ [CHAVE_MANUAIS]: s.revenda.manuais }).catch(erro);
+    }
     s.revenda.pedrasDoTime = salvo[CHAVE_PEDRAS_TIME] || null;
     s.revenda.manuaisProntos = true;
     const ct = await st.get(CHAVE_ALVOS_CONTA);
@@ -2372,9 +2405,15 @@
   try {
     bus.on('entrada', (e) => { try { aoEntrar(e); } catch (x) { erro(x); } });
     bus.on('conta', (c) => {
-      if (c.id !== undefined && c.id !== null) s.conta.id = c.id;
+      if (c.id !== undefined && c.id !== null) {
+        if (s.conta.id !== c.id) s.conta.itensPresos = {};
+        s.conta.id = c.id;
+      }
       if (typeof c.gold === 'number') s.conta.gold = c.gold;
-      if (c.itens && typeof c.itens === 'object') { s.conta.itens = c.itens; emitirRevenda(); }
+      let mudouRevenda = false;
+      if (c.itens && typeof c.itens === 'object') { s.conta.itens = c.itens; mudouRevenda = true; }
+      if (c.itensPresos && typeof c.itensPresos === 'object') { s.conta.itensPresos = c.itensPresos; mudouRevenda = true; }
+      if (mudouRevenda) emitirRevenda();
     });
     // Pulso do gancho: o jogo está recebendo mensagens.
     bus.on('pulso', (m) => { if (typeof m.em === 'number') s.ultimoPulsoEm = m.em; });

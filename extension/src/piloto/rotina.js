@@ -1359,13 +1359,19 @@
 
   // Perfil do botão único: só as tarefas sem custo e reversíveis (Passe, XP Share, Outland).
   // Evoluir, chocadeira e Depot são irreversíveis e ficam como você deixou.
-  function aplicar(m) {
+  // 1.53.14: respeita o que o usuário configurou (não sobrescreve opções desligadas ao religar o Automático).
+  function aplicar(m, forcar = false) {
+    const s = (() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } })();
+    const salvoCfg = s.cfg && typeof s.cfg === 'object' ? s.cfg : {};
+    const jaSalvo = (k, prop = 'ligado') => salvoCfg[k] && typeof salvoCfg[k][prop] === 'boolean';
     const rodAntes = cfg.rodizio.ligado;
-    for (const k of ['passe', 'xpshare', 'outland', 'rodizio']) if (m && k in m) cfg[k].ligado = !!m[k];
+    for (const k of ['passe', 'xpshare', 'outland', 'rodizio']) {
+      if (m && k in m && (forcar || !jaSalvo(k))) cfg[k].ligado = !!m[k];
+    }
     if (PIH.farm && PIH.farm.ativo()) cfg.rodizio.ligado = rodAntes; // 1.47.0: com o Modo farm o rodízio fica como está
     if (cfg.rodizio.ligado && !rodAntes) comecarCiclo();
-    if (m && 'pvp' in m) { cfg.pvp.fila = !!m.pvp; cfg.pvp.time = !!m.pvp; }
-    if (m && 'autoColecao' in m) cfg.autoColecao.ligado = !!m.autoColecao;
+    if (m && 'pvp' in m && (forcar || !jaSalvo('pvp', 'fila'))) { cfg.pvp.fila = !!m.pvp; cfg.pvp.time = !!m.pvp; }
+    if (m && 'autoColecao' in m && (forcar || !jaSalvo('autoColecao'))) cfg.autoColecao.ligado = !!m.autoColecao;
     if (m && m.depotVender && cfg.depot.modo === 'off') { cfg.depot.modo = 'vender'; cfg.depot.limiar = Math.min(cfg.depot.limiar, 50); cfg.depot.horas = Math.min(cfg.depot.horas, 1); }
     gravar();
   }

@@ -177,9 +177,8 @@
     return m ? Number(m[1]) : null;
   }
 
-  // Do welcome e dos pacotes de estado, para o radar: só o meu id, o meu ouro e o inventário de
-  // itens (itemId -> quantidade, para a aba Revenda). O delta do estado manda o mapa inteiro de
-  // itens quando ele muda.
+  // Do welcome e dos pacotes de estado, para o radar: só o meu id, o meu ouro, o inventário de
+  // itens (itemId -> quantidade) e os itens presos à conta (comprados no Mercado, jogo v1.474).
   function lerConta(estado) {
     if (!estado || typeof estado !== 'object') return null;
     const conta = {};
@@ -193,6 +192,16 @@
         if (/^\d{1,9}$/.test(id) && Number.isInteger(q) && q >= 0) { itens[id] = q; n++; }
       }
       conta.itens = itens;
+    }
+    const presos = (estado.automation && estado.automation.itensPresos) || estado.itensPresos;
+    if (presos && typeof presos === 'object' && !Array.isArray(presos)) {
+      const itensPresos = {};
+      let n = 0;
+      for (const [id, q] of Object.entries(presos)) {
+        if (n >= 2000) break;
+        if (/^\d{1,9}$/.test(id) && Number.isInteger(q) && q > 0) { itensPresos[id] = q; n++; }
+      }
+      conta.itensPresos = itensPresos;
     }
     return Object.keys(conta).length ? conta : null;
   }
@@ -1014,10 +1023,10 @@
         if (aplicarPokemons(est, Boolean(est && est.cheio))) agendarPokemons();
       }
       // O ouro e os itens vêm no delta só quando mudam; o id, no quadro cheio (reconexão).
-      if (st.radar && (texto.includes('"gold"') || texto.includes('"cheio"') || texto.includes('"items"'))) {
+      if (st.radar && (texto.includes('"gold"') || texto.includes('"cheio"') || texto.includes('"items"') || texto.includes('"itensPresos"'))) {
         const conta = lerConta(JSON.parse(texto).estado);
         const antes = st.ultimaConta || {};
-        if (conta && ((conta.gold !== undefined && conta.gold !== antes.gold) || (conta.id !== undefined && conta.id !== antes.id) || (conta.itens !== undefined && !mesmosItens(conta.itens, antes.itens)))) {
+        if (conta && ((conta.gold !== undefined && conta.gold !== antes.gold) || (conta.id !== undefined && conta.id !== antes.id) || (conta.itens !== undefined && !mesmosItens(conta.itens, antes.itens)) || (conta.itensPresos !== undefined && !mesmosItens(conta.itensPresos, antes.itensPresos)))) {
           st.ultimaConta = { ...(st.ultimaConta || {}), ...conta };
           emitir({ tipo: 'conta', em: quando, ...st.ultimaConta });
         }

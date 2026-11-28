@@ -16,10 +16,15 @@
   const MAX_ANUNCIOS = 20;
   const FILA_MOSTRADA = 3;
   const MESMA_COMPRA_MS = 2 * 60 * 1000;
+  // 1.53.16: uma compra do radar pode aparecer no histórico bem depois do envio (fila, sorteio,
+  // leitura atrasada). A janela para trás é curta (o histórico é do servidor), a para frente é
+  // folgada — mas nunca a ponto de confundir com uma compra feita à mão no mesmo item.
+  const JANELA_COMPRA_RADAR_MS = 10 * 60 * 1000;
   const MARGEM_SUBIR = 0.05; // subir o preço só quando ganha 5% ou mais (editar reinicia a retenção)
 
   const positivo = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
   const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const normalizarNome = (v) => String(v || '').trim().toLowerCase();
 
   // As compras que dão o custo: as do radar (registro: comprado ou confirmado no histórico) e a
   // primeira página de "Suas compras" do jogo. A compra do radar também aparece no histórico do
@@ -174,36 +179,85 @@
   // pokémon inteiro. Item: a proteção nunca passa do que você tem; se você usou ou vendeu na mão,
   // ela baixa junto. O que veio sozinho (drop, prêmio, compra automática do radar) segue na revenda.
   function livroManualVazio() { return { itens: {}, pokemons: [], vistos: [] }; }
-  function ehCompraDoRadar(l, registroAuto) {
+
+  // Resultados em que a compra DEFINITIVAMENTE não aconteceu: não explicam nenhuma linha do
+  // histórico. Todo o resto (comprou, confirmado, sem-resposta, ou já enviada) pode ter comprado —
+  // "sem-resposta" é o caso mais comum de compra que entrou mas o evento não voltou.
+  const NAO_COMPROU = new Set(['perdeu', 'indisponivel', 'preco-mudou', 'cedo-demais', 'anuncio-proprio', 'sem-saldo', 'nao-enviada', 'cancelada']);
+  function comprasDoRadar(registro) {
+    const out = [];
+    for (const a of registro || []) {
+      if (!a || a.automatica === false || a.alvo) continue; // clique seu ou compra de alvo: é sua
+      if (NAO_COMPROU.has(a.resultado)) continue;
+      const tentou = a.resultado === 'ganhou' || a.resultado === 'confirmado' || a.resultado === 'sem-resposta' || numero(a.enviadoEm) !== null;
+      if (!tentou) continue;
+      const qtd = positivo(a.qtdPedida) ? a.qtdPedida : a.qtd;
+      out.push({
+        nome: a.nome,
+        qtd: positivo(qtd) ? qtd : 0,
+        restante: positivo(qtd) ? qtd : 0,
+        // o envio é o momento certo; sem ele, o fim da compra ou a criação do aviso.
+        em: numero(a.enviadoEm) ?? numero(a.concluidoEm) ?? numero(a.em),
+        pokemonId: a.pokemonId,
+      });
+    }
+    return out;
+  }
+  // A linha de "Suas compras" é de uma compra automática do radar? Consome a quantidade do radar
+  // (uma compra de 80 pode vir em duas linhas de 40) e aceita nome em outra caixa.
+  function ehCompraDoRadar(l, c, compras) {
     const pid = Number(l.pokemonId);
-    if (Number.isInteger(pid) && pid > 0) return registroAuto.some((a) => Number(a.pokemonId) === pid);
-    const c = Pessoal.normalizarHistorico([l], 'compra')[0];
-    if (!c) return false;
-    return registroAuto.some((r) => r.nome === c.nome && r.qtd === c.qtd && Math.abs((r.em ?? 0) - (c.em ?? 0)) <= MESMA_COMPRA_MS);
+    if (Number.isInteger(pid) && pid > 0) {
+      const a = (compras || []).find((x) => !x.usado && Number(x.pokemonId) === pid);
+      if (!a) return false;
+      a.usado = true;
+      return true;
+    }
+    if (!c || !c.nome || !positivo(c.qtd)) return false;
+    const nome = normalizarNome(c.nome);
+    const achada = (compras || []).find((r) => !r.usado && r.restante >= c.qtd && normalizarNome(r.nome) === nome
+      && (c.em ?? 0) - (r.em ?? 0) >= -MESMA_COMPRA_MS && (c.em ?? 0) - (r.em ?? 0) <= JANELA_COMPRA_RADAR_MS);
+    if (!achada) return false;
+    achada.restante -= c.qtd;
+    if (achada.restante <= 0) achada.usado = true;
+    return true;
+  }
+  // Reaproveita a chave já existente com a mesma caixa (o catálogo e o histórico podem divergir).
+  function chaveDoNome(itens, nome) {
+    const alvo = normalizarNome(nome);
+    for (const k of Object.keys(itens || {})) if (normalizarNome(k) === alvo) return k;
+    return nome;
   }
   function atualizarManuais(livro, { registro, historico, inventarioPorNome }) {
     const l0 = livro && typeof livro === 'object' ? livro : livroManualVazio();
     const out = { itens: { ...(l0.itens || {}) }, pokemons: [...new Set((l0.pokemons || []).map(Number).filter(Number.isInteger))], vistos: [...(l0.vistos || [])] };
+    if (l0.reparo15316 === true) out.reparo15316 = true;
     const vistos = new Set(out.vistos.map(String));
-    const registroAuto = (registro || []).filter((a) => a && a.automatica !== false && !a.alvo && (a.resultado === 'ganhou' || a.resultado === 'confirmado'))
-      .map((a) => ({ nome: a.nome, qtd: positivo(a.qtdPedida) ? a.qtdPedida : a.qtd, em: numero(a.concluidoEm) ?? numero(a.em), pokemonId: a.pokemonId }));
+    const radar = comprasDoRadar(registro);
     let mudou = false;
-    for (const l of historico || []) {
-      if (!l || l.id == null) continue;
+    // Do maior para o menor: uma compra de 80 do radar não pode ser "gasta" antes pela linha de 10
+    // que você comprou à mão do mesmo item.
+    const linhas = (historico || [])
+      .filter((l) => l && l.id != null)
+      .map((l) => ({ l, c: Pessoal.normalizarHistorico([l], 'compra')[0] }))
+      .sort((a, b) => (b.c && b.c.qtd ? b.c.qtd : 0) - (a.c && a.c.qtd ? a.c.qtd : 0));
+    for (const { l, c } of linhas) {
       const id = String(l.id);
       if (vistos.has(id)) continue;
       vistos.add(id); out.vistos.push(id); mudou = true;
-      if (ehCompraDoRadar(l, registroAuto)) continue;
+      if (ehCompraDoRadar(l, c, radar)) continue;
       const pid = Number(l.pokemonId);
       if (Number.isInteger(pid) && pid > 0) { if (!out.pokemons.includes(pid)) out.pokemons.push(pid); continue; }
-      const c = Pessoal.normalizarHistorico([l], 'compra')[0];
       if (!c || !c.nome || !positivo(c.qtd)) continue;
-      out.itens[c.nome] = (Number(out.itens[c.nome]) || 0) + c.qtd;
+      const chave = chaveDoNome(out.itens, c.nome);
+      out.itens[chave] = (Number(out.itens[chave]) || 0) + c.qtd;
     }
     // nunca protege mais do que você tem (o que usou ou vendeu na mão sai da proteção)
     if (inventarioPorNome) {
+      const temPorNome = {};
+      for (const [n, q] of Object.entries(inventarioPorNome)) temPorNome[normalizarNome(n)] = Math.max(0, Math.floor(Number(q) || 0));
       for (const [nome, q] of Object.entries(out.itens)) {
-        const tem = Math.max(0, Math.floor(Number(inventarioPorNome[nome]) || 0));
+        const tem = temPorNome[normalizarNome(nome)] ?? 0;
         if (q > tem) { out.itens[nome] = tem; mudou = true; }
         if (!out.itens[nome]) delete out.itens[nome];
       }
@@ -212,19 +266,40 @@
     if (out.pokemons.length > 2000) out.pokemons = out.pokemons.slice(-2000);
     return { livro: out, mudou };
   }
-  // O inventário que a revenda pode usar: o que você tem menos o comprado à mão e menos as pedras
-  // que o time vai gastar para evoluir.
+  // 1.53.16: reparo único. Antes, a compra automática que ficava "sem resposta" não era reconhecida
+  // e entrava no livro como se fosse sua: o que o radar comprou barato para revender nunca saía.
+  // Zera a proteção dos ITENS e relê o histórico com a regra nova; os pokémon comprados à mão ficam.
+  function repararManuais(livro) {
+    const l = livro && typeof livro === 'object' ? livro : livroManualVazio();
+    return {
+      itens: {},
+      pokemons: [...new Set((l.pokemons || []).map(Number).filter(Number.isInteger))],
+      vistos: [],
+      reparo15316: true,
+    };
+  }
+  // O inventário que a revenda pode usar: o que você tem menos os itens presos à conta (comprados
+  // no Mercado, jogo v1.474), menos o comprado à mão e menos as pedras que o time vai gastar.
   // 1.53.6: com a revenda automática ligada, reservarPedras guarda um piso de pedras de evolução
-  // de cada tipo (as compradas à mão e as do time continuam valendo; vale a maior proteção).
+  // de cada tipo (as compradas à mão, as presas e as do time continuam valendo; vale a maior proteção).
   const PEDRAS_POR_TIPO = 2;
-  function inventarioRevendavel(inventario, catalogo, { manuais, pedrasDoTime, reservarPedras = 0 } = {}) {
+  function inventarioRevendavel(inventario, catalogo, { manuais, pedrasDoTime, reservarPedras = 0, itensPresos } = {}) {
     const out = {};
+    // o nome do catálogo e o do histórico podem divergir na caixa: procura sem caixa
+    const maoDe = (nome) => {
+      if (!nome || !manuais || !manuais.itens) return 0;
+      const direto = Number(manuais.itens[nome]);
+      if (Number.isFinite(direto)) return direto;
+      const alvo = normalizarNome(nome);
+      for (const [k, v] of Object.entries(manuais.itens)) if (normalizarNome(k) === alvo) return Number(v) || 0;
+      return 0;
+    };
     for (const [id, q] of Object.entries(inventario || {})) {
       const item = catalogo && catalogo.get(Number(id));
-      const nome = item && item.nome;
-      const mao = nome && manuais && manuais.itens ? Number(manuais.itens[nome]) || 0 : 0;
+      const mao = maoDe(item && item.nome);
       const time = pedrasDoTime ? Number(pedrasDoTime[id]) || 0 : 0;
-      const protegido = mao + time;
+      const preso = Number(itensPresos && (itensPresos[id] ?? itensPresos[String(id)])) || 0;
+      const protegido = Math.max(preso, mao) + time;
       const guardadas = reservarPedras > 0 && item && item.categoria === 'stone' ? Math.max(reservarPedras, protegido) : protegido;
       out[id] = Math.max(0, Math.floor(Number(q) || 0) - guardadas);
     }
@@ -234,5 +309,5 @@
   // O número da aba: cartões com algo a fazer e lucro.
   const comAcao = (s) => (s.acao === 'anunciar' || s.acao === 'mudar-preco') && s.lucro > 0;
 
-  return { TAXA, PRECO_MINIMO, MAX_ANUNCIOS, PEDRAS_POR_TIPO, juntarCompras, custoMedio, pisoDe, filaDeOutros, liquidoDe, sugerir, montarSugestoes, comAcao, livroManualVazio, atualizarManuais, inventarioRevendavel };
+  return { TAXA, PRECO_MINIMO, MAX_ANUNCIOS, PEDRAS_POR_TIPO, juntarCompras, custoMedio, pisoDe, filaDeOutros, liquidoDe, sugerir, montarSugestoes, comAcao, livroManualVazio, atualizarManuais, repararManuais, inventarioRevendavel };
 });

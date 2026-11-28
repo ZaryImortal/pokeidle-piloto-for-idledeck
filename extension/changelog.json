@@ -1,23 +1,124 @@
 {
   "versoes": {
-    "1.53.13": {
+    "1.53.20": {
       "pt": [
-        "Correção principal: as escolhas [Off | Gemas | Ouro] das vendas agora ficam salvas de verdade. O atributo do botão era lido como vazio, então o clique só mudava a cor e a config gravava uma chave sem nome.",
-        "As raridades (Comum a Lendária) e as escolhas de venda não voltam mais para Off ao recarregar a página: o que está salvo na config manda, e valores antigos do modo Automático não passam mais por cima.",
-        "Stones escolhidas manualmente (Gemas ou Ouro) não são mais jogadas de volta para Off pela migração antiga.",
-        "Limpeza automática da chave sem nome que as versões anteriores deixavam no armazenamento."
+        "Procurar atualização: corrigido travamento em 'procurando…' no IdleDeck com proteção de timeout e tratamento de comunicação entre processos.",
+        "Compatibilidade IdleDeck: corrigida recursão no service worker e importação dos módulos de estatísticas/histórico."
       ],
       "en": [
-        "Main fix: the [Off | Gems | Gold] sale choices are now actually saved. The button attribute was read as empty, so a click only changed the color while the config stored a nameless key.",
-        "Rarities (Common to Legendary) and sale choices no longer reset to Off after a page reload: the saved config wins, and old Automatic-mode values no longer override it.",
-        "Stones manually set to Gems or Gold are no longer forced back to Off by the old migration.",
-        "Automatic cleanup of the nameless key left behind by earlier versions."
+        "Check for updates: fixed indefinite hanging on 'checking…' in IdleDeck with timeout safeguards and resilient IPC messaging.",
+        "IdleDeck compatibility: fixed service worker recursive self-import and module paths for statistics/history."
       ],
       "es": [
-        "Corrección principal: las elecciones [Off | Gemas | Oro] de ventas ahora se guardan de verdad. El atributo del botón se leía vacío, así que el clic solo cambiaba el color y la config guardaba una clave sin nombre.",
-        "Las rarezas (Común a Legendaria) y las elecciones de venta ya no vuelven a Off al recargar la página: manda lo que está guardado en la config, y los valores viejos del modo Automático ya no se imponen.",
-        "Las Stones elegidas manualmente (Gemas u Oro) ya no vuelven a Off por la migración antigua.",
-        "Limpieza automática de la clave sin nombre que dejaban las versiones anteriores."
+        "Buscar actualización: corregido bloqueo en 'buscando…' en IdleDeck con protección de tiempo de espera y comunicación IPC robusta.",
+        "Compatibilidad con IdleDeck: corregida recursión en el service worker e importación de módulos de estadísticas/historial."
+      ]
+    },
+    "1.53.19": {
+      "pt": [
+        "Procurar atualização: adicionado delay de 30 s com contagem regressiva entre buscas manuais para evitar limite de requisições (rate-limit) no GitHub.",
+        "Botão de busca agora fica desabilitado temporariamente durante o cooldown para impedir cliques repetidos."
+      ],
+      "en": [
+        "Check for updates: added a 30s delay with countdown between manual checks to prevent GitHub rate-limiting.",
+        "Check button is temporarily disabled during cooldown to prevent spam clicking."
+      ],
+      "es": [
+        "Buscar actualización: añadido retraso de 30 s con cuenta regresiva entre búsquedas manuales para evitar el límite de peticiones (rate-limit) en GitHub.",
+        "El botón de búsqueda se deshabilita temporalmente durante el enfriamiento para evitar clics repetidos."
+      ]
+    },
+    "1.53.18": {
+      "pt": [
+        "Verificador de atualizações: consulta direta pelo branch principal (main) do repositório ZaryImortal/pokeidle-piloto-for-idledeck, sem depender da criação de releases no GitHub.",
+        "Suporte a itens presos à conta (jogo v1.474): nunca tenta revender itens comprados no Mercado, preservando drops da hunt para venda.",
+        "Assinatura do painel: 'feito por Dreds & Zary'."
+      ],
+      "en": [
+        "Update checker: directly checks the main branch of the ZaryImortal/pokeidle-piloto-for-idledeck repository, working without requiring GitHub releases.",
+        "Account-bound items support (game v1.474): never attempts to resell items bought on the Market, keeping hunt drops for sale.",
+        "Panel signature: 'made by Dreds & Zary'."
+      ],
+      "es": [
+        "Verificador de actualizaciones: consulta directa a la rama principal (main) del repositorio ZaryImortal/pokeidle-piloto-for-idledeck, funcionando sin depender de releases de GitHub.",
+        "Soporte para objetos ligados a la cuenta (juego v1.474): nunca intenta revender objetos comprados en el Mercado, preservando los drops de la cacería para venta.",
+        "Firma del panel: 'hecho por Dreds & Zary'."
+      ]
+    },
+    "1.53.17": {
+      "pt": [
+        "Itens presos à conta (jogo v1.474): suporte oficial a itensPresos. O jogo impede revenda de itens comprados no Mercado ('presos à sua conta: dá para usar, não dá para anunciar'); o Piloto agora desconta os itens presos e nunca tenta anunciá-los.",
+        "Tratamento de erro de anúncio: detecção de market.itemPreso com bloqueio de re-tentativa.",
+        "Repositório e assinatura: atualizado repositório para ZaryImortal/pokeidle-piloto-for-idledeck e assinatura do painel para 'feito por Dreds & Zary'."
+      ],
+      "en": [
+        "Account-bound items (game v1.474): official support for itensPresos. The game prevents reselling items bought on the Market ('bound to your account: can use, cannot list'); the Pilot now discounts bound items and never attempts to list them.",
+        "Listing error handling: detection of market.itemPreso with cooldown against retrying.",
+        "Repository and signature: updated repository to ZaryImortal/pokeidle-piloto-for-idledeck and panel signature to 'made by Dreds & Zary'."
+      ],
+      "es": [
+        "Objetos ligados a la cuenta (juego v1.474): soporte oficial para itensPresos. El juego impide revender objetos comprados en el Mercado ('ligados a tu cuenta: se pueden usar, no anunciar'); el Piloto ahora descuenta los objetos ligados y nunca intenta anunciarlos.",
+        "Tratamiento de error de anuncio: detección de market.itemPreso con bloqueo de reintentos.",
+        "Repositorio y firma: actualizado repositorio a ZaryImortal/pokeidle-piloto-for-idledeck y firma del panel a 'hecho por Dreds & Zary'."
+      ]
+    },
+    "1.53.16": {
+      "pt": [
+        "Revenda de pedras: a compra automática que ficava 'sem resposta' era contada como sua e nunca era revendida — só saíam as pedras dropadas na hunt. Agora o radar reconhece essa compra e revende o que comprou barato, mantendo a reserva de 2 de cada tipo e o que você comprou à mão.",
+        "Reparo único do livro de compras à mão: as pedras compradas barato pelo radar voltam a ser anunciadas."
+      ],
+      "en": [
+        "Stone resale: automatic purchases that ended as 'no response' were counted as yours and never resold — only stones dropped in the hunt were listed. The radar now recognises that purchase and resells what it bought cheap, keeping the 2-of-each-type reserve and what you bought by hand.",
+        "One-time repair of the manual purchase book: stones bought cheap by the radar are listed again."
+      ],
+      "es": [
+        "Reventa de piedras: la compra automática que quedaba 'sin respuesta' se contaba como tuya y nunca se revendía — solo salían las piedras soltadas en la cacería. Ahora el radar reconoce esa compra y revende lo que compró barato, manteniendo la reserva de 2 de cada tipo y lo que compraste a mano.",
+        "Reparación única del libro de compras a mano: las piedras compradas baratas por el radar se anuncian otra vez."
+      ]
+    },
+    "1.53.15": {
+      "pt": [
+        "Vender Stones: dica dos botões Gemas e Ouro agora exibe '(Mantém 2 de cada tipo)', explicando a reserva automática de segurança para evolução."
+      ],
+      "en": [
+        "Sell Stones: tooltip on Gems and Gold buttons now displays '(Keeps 2 of each type)', clarifying the automatic safety reserve for evolution."
+      ],
+      "es": [
+        "Vender Stones: la sugerencia de los botones Gemas y Oro ahora muestra '(Mantiene 2 de cada tipo)', explicando la reserva automática de seguridad para evolución."
+      ]
+    },
+    "1.53.14": {
+      "pt": [
+        "Persistência no modo Automático: religar o Automático ou reconectar não sobrescreve mais as opções que você desligou (como 'Montar o time sozinho', 'Fazer sozinho', 'Troca de hunt', 'Rodízio', 'Torneios', etc.).",
+        "Proteção contra desconexão: 'Caçar o meta' e 'Fazer sozinho' conferem conexão ativa com o jogo e não disparam enquanto o jogo estiver desconectado.",
+        "Perfil do Radar atualizado para manter preferências salvas ao reativar o modo Automático."
+      ],
+      "en": [
+        "Persistence in Automatic mode: re-enabling Automatic mode or reconnecting no longer overwrites options you turned off (such as 'Build team alone', 'Do alone', 'Hunt switch', 'Rotation', 'Tournaments', etc.).",
+        "Disconnect protection: 'Hunt meta' and 'Do alone' check active game connection and will not trigger while disconnected.",
+        "Radar profile updated to preserve saved preferences when re-engaging Automatic mode."
+      ],
+      "es": [
+        "Persistencia en modo Automático: volver a activar el modo Automático o reconectar ya no sobrescribe opciones que apagaste (como 'Armar equipo solo', 'Hacer solo', 'Cambio de hunt', 'Rotación', 'Torneos', etc.).",
+        "Protección contra desconexión: 'Cazar el meta' y 'Hacer solo' comprueban conexión activa con el juego y no se disparan mientras esté desconectado.",
+        "Perfil del Radar actualizado para mantener preferencias guardadas al reactivar el modo Automático."
+      ]
+    },
+    "1.53.13": {
+      "pt": [
+        "Correção principal: as escolhas [Off | Gemas | Ouro] das vendas agora ficam salvas de verdade (antes o clique só mudava a cor).",
+        "Raridades e escolhas de venda não voltam mais para Off ao recarregar a página.",
+        "Stones escolhidas manualmente não são mais jogadas de volta para Off pela migração antiga."
+      ],
+      "en": [
+        "Main fix: the [Off | Gems | Gold] sale choices are now actually saved (before, a click only changed the color).",
+        "Rarities and sale choices no longer reset to Off after reloading the page.",
+        "Stones set manually are no longer forced back to Off by the old migration."
+      ],
+      "es": [
+        "Corrección principal: las elecciones [Off | Gemas | Oro] de ventas ahora se guardan de verdad (antes el clic solo cambiaba el color).",
+        "Las rarezas y las elecciones de venta ya no vuelven a Off al recargar la página.",
+        "Las Stones elegidas manualmente ya no vuelven a Off por la migración antigua."
       ]
     },
     "1.53.12": {
@@ -188,37 +289,34 @@
       "pt": [
         "A pasta \"Pokédex\" é criada na hora em que a opção é ligada, sem esperar o próximo tique de 20s.",
         "Cada evolução é uma espécie diferente: Pichu, Pikachu e Raichu ganham um lugar cada um na Pokédex.",
-        "A Pokédex mantém só 1 por espécie; duplicatas que passam na regra da Coleção voltam para a Geral e as que não passam vão ao Depot."
+        "A Pokédex mantém só 1 por espécie: a duplicata que passa na regra da Coleção volta para a Geral e a que não passa vai ao Depot."
       ],
       "en": [
         "The \"Pokédex\" folder is created as soon as the option is turned on, without waiting for the next 20s tick.",
         "Each evolution is a different species: Pichu, Pikachu and Raichu each get their own slot in the Pokédex.",
-        "The Pokédex keeps only 1 per species; duplicates that pass the Collection rule go back to General and those that don't go to the Depot."
+        "The Pokédex keeps only 1 per species: a duplicate that passes the Collection rule goes back to General, and one that doesn't goes to the Depot."
       ],
       "es": [
         "La carpeta \"Pokédex\" se crea en cuanto se activa la opción, sin esperar el siguiente ciclo de 20s.",
         "Cada evolución es una especie diferente: Pichu, Pikachu y Raichu tienen su propio lugar en la Pokédex.",
-        "La Pokédex mantiene solo 1 por especie; los duplicados que pasan la regla de la Colección vuelven a la General y los que no pasan van al Depot."
+        "La Pokédex mantiene solo 1 por especie: el duplicado que pasa la regla de la Colección vuelve a la General y el que no pasa va al Depot."
       ]
     },
     "1.53.1": {
       "pt": [
-        "Auto Coleção no ponto: nova opção \"Manter ao menos 1 Pokemon de cada espécie\", criando automaticamente a pasta \"Pokédex\" na Coleção e organizando o melhor exemplar de cada espécie nela.",
-        "Garantia de time inicial: a conta sempre preserva ao menos 5 pokémon no total para nunca ficar sem time, e \"Montar o time principal sozinho\" preenche vagas vazias e melhora continuamente o time.",
-        "Aba Caçar: busca de pokémon e hunt com debounce de 1s para digitação suave sem travamentos.",
-        "Caçar o meta e Coleção: duplicatas de nota inferior são devolvidas ao Depot após confirmação do melhor exemplar na Coleção/equipe."
+        "Auto Coleção no ponto: nova opção \"Manter ao menos 1 Pokemon de cada espécie\", criando automaticamente a pasta \"Pokédex\" na Coleção e organizando nela 1 pokémon de cada espécie.",
+        "Garantia de time inicial: a conta sempre preserva ao menos 5 pokémon no total para nunca ficar sem time, e o \"Montar o time principal sozinho\" preenche vagas vazias e melhora continuamente o time até que entrem pokémon que fiquem sozinhos na Coleção.",
+        "Aba Caçar: busca de pokémon e hunt na lista de rendimento com espera de 1s (debounce) para digitação fluida sem lag."
       ],
       "en": [
-        "Auto Collection tuned: new option \"Keep at least 1 Pokémon of each species\", automatically creating the \"Pokédex\" folder in the Collection and organizing the best exemplar of each species into it.",
-        "Starter team guarantee: the account always preserves at least 5 Pokémon in total so it never runs out of a team, and \"Build main team on its own\" fills empty slots and continually upgrades the team.",
-        "Hunt tab: Pokémon and hunt search with 1s typing debounce to eliminate lag while typing.",
-        "Hunt the meta & Collection: lower-grade duplicates are sent back to Depot once the higher-grade exemplar is secured in Collection/team."
+        "Auto Collection tuned: new option \"Keep at least 1 Pokémon of each species\", automatically creating the \"Pokédex\" folder in the Collection and organizing 1 Pokémon of each species into it.",
+        "Starter team guarantee: the account always preserves at least 5 Pokémon in total so it never runs out of a team, and \"Build main team on its own\" fills empty slots and continually upgrades the team until eligible Auto Collection Pokémon take over.",
+        "Hunt tab: Pokémon and hunt search in the yields list with 1s debounce for smooth typing without lag."
       ],
       "es": [
-        "Auto Colección afinada: nueva opción \"Mantener al menos 1 Pokémon de cada especie\", creando automáticamente la carpeta \"Pokédex\" en la Colección y organizando en ella el mejor ejemplar de cada especie.",
-        "Garantía de equipo inicial: la cuenta siempre preserva al menos 5 pokémon en total para nunca quedarse sin equipo, y \"Armar el equipo principal solo\" llena espacios vacíos y mejora continuamente el equipo.",
-        "Pestaña Cazar: búsqueda de pokémon y hunt con espera de 1s (debounce) para escribir sin tirones.",
-        "Cazar el meta y Colección: duplicados de menor nota se devuelven al Depot tras confirmar el mejor ejemplar en Colección/equipo."
+        "Auto Colección afinada: nueva opción \"Mantener al menos 1 Pokémon de cada especie\", creando automáticamente la carpeta \"Pokédex\" en la Colección y organizando en ella 1 pokémon de cada especie.",
+        "Garantía de equipo inicial: la cuenta siempre preserva al menos 5 pokémon en total para nunca quedarse sin equipo, y \"Armar el equipo principal solo\" llena espacios vacíos y mejora continuamente el equipo hasta que entren pokémon que califiquen para la Colección.",
+        "Pestaña Cazar: búsqueda de pokémon y hunt en la lista de rendimiento con espera de 1s (debounce) para escribir con fluidez sin lag."
       ]
     },
     "1.53.0": {
@@ -242,17 +340,6 @@
         "Auto Colección al punto: ahora es universal y tiene prioridad sobre las demás funciones. Antes de vender el Depot, todo pokémon bueno o vendible (nota 3,5+, shiny, P5, legendario/mítico) va a la Colección y nunca se tira. La Colección ya no devuelve al Depot los pokémon por debajo del Nv 50 que la regla guardó.",
         "Auto Colección al punto: nueva opción \"Mantener al menos 1 Pokémon de cada especie\", guardando en la Colección el mejor ejemplar de cada especie sin importar nota o potencia y reemplazándolo automáticamente al capturar otro de mayor Nota.",
         "Garantía de equipo inicial: la cuenta siempre preserva al menos 5 pokémon en total para nunca quedarse sin equipo, y \"Armar el equipo principal solo\" llena espacios vacíos y mejora continuamente el equipo hasta que entren pokémon que califiquen para la Colección."
-      ]
-    },
-    "1.52.0": {
-      "pt": [
-        "Responder no Dúvidas (segue desligado de fábrica): agora espera um tempo aleatório, não responde se outro jogador já respondeu, só uma aba responde cada pergunta, o texto varia e há limite por hora."
-      ],
-      "en": [
-        "Answer in Questions (still off by default): it now waits a random time, stays quiet if another player already answered, only one tab answers each question, the wording varies and there is an hourly limit."
-      ],
-      "es": [
-        "Responder en Dudas (sigue apagado de fábrica): ahora espera un tiempo aleatorio, no responde si otro jugador ya respondió, solo una pestaña responde cada pregunta, el texto varía y hay límite por hora."
       ]
     },
     "1.51.2": {
@@ -471,17 +558,6 @@
       ],
       "es": [
         "Equipo: un pokémon fuera del meta ya no se queda con el lugar. Si atrapas otro fuera del meta con más Poder, entra en lugar del más débil. Los del meta siguen teniendo prioridad."
-      ]
-    },
-    "1.37.0": {
-      "pt": [
-        "Nova aba Dúvidas: o Piloto pode responder sozinho perguntas no canal Dúvidas do chat, com 53 respostas tiradas da Pokepédia do jogo. Vem desligado; ligue na aba se quiser. Ele espera 20 s, não responde se alguém já ajudou e fala no máximo 1 vez a cada 5 min."
-      ],
-      "en": [
-        "New Questions tab: the Piloto can answer questions in the chat's Questions channel by itself, with 53 answers taken from the game's Pokepedia. It comes off; turn it on in the tab if you want. It waits 20 s, stays quiet if someone already helped and speaks at most once every 5 min."
-      ],
-      "es": [
-        "Nueva pestaña Dudas: el Piloto puede responder solo preguntas en el canal Dudas del chat, con 53 respuestas sacadas de la Pokepedia del juego. Viene apagado; actívalo en la pestaña si quieres. Espera 20 s, no responde si alguien ya ayudó y habla como máximo 1 vez cada 5 min."
       ]
     },
     "1.36.2": {

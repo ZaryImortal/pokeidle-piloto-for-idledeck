@@ -1002,9 +1002,25 @@
   }
 
   // Perfil do botão único (Automático): liga as frentes sem mexer no resto da configuração.
-  function aplicar(m) {
-    if (m?.hunt) { Object.assign(cfg.hunt, { ligado: !!m.hunt.ligado }); if (m.hunt.ligado) { PIH.metaCaca?.desligar?.('a Troca de hunt foi ligada'); PIH.cacadas?.desligar?.('a Troca de hunt foi ligada'); } }
-    if (m?.repor) Object.assign(cfg.repor, { ligado: !!m.repor.ligado });
+  // 1.53.14: respeita o que o usuário configurou (não sobrescreve opções desligadas ao religar o Automático).
+  function aplicar(m, forcar = false) {
+    const s = (() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } })();
+    if (m?.hunt) {
+      const salvo = s.hunt && typeof s.hunt.ligado === 'boolean';
+      if (forcar || !salvo) {
+        Object.assign(cfg.hunt, { ligado: !!m.hunt.ligado });
+        if (m.hunt.ligado) {
+          PIH.metaCaca?.desligar?.('a Troca de hunt foi ligada');
+          PIH.cacadas?.desligar?.('a Troca de hunt foi ligada');
+        }
+      }
+    }
+    if (m?.repor) {
+      const salvo = s.repor && typeof s.repor.ligado === 'boolean';
+      if (forcar || !salvo) {
+        Object.assign(cfg.repor, { ligado: !!m.repor.ligado });
+      }
+    }
     gravar();
   }
   PIH.auto = { html, ligar, aplicar, linhas, definir, acoes, farmDe, irParaHunt, melhorDe, irAoCentroEVoltar, irAoCentroEFicar, caronaNoCentro, liberarCentro, melhorHuntPara, cancelarIdaManual, rotinaAtual: () => (rotina ? { etapa: rotina.etapa, manual: !!rotina.manual, desde: rotina.desde, motivo: rotina.motivo } : null), diario: () => diario.slice(), proximaAnalise: () => ultimaAnalise + CONTINUO_MS, ultimoResultado: () => ultimoResultado, alvoDe, _interno: { alvoAuto, consumoPorHora, registrarConsumo, consumo: () => consumo, kphCache: () => kphCache, comprasPendentes, itensVigiados, escolherKit, conferirKit, cfg: () => cfg, passo, rotina: () => rotina, vigiaCentro, centro: () => ({ ultimaHunt, centroDesde, centroFalhou }), forcarCentro: (o) => { if ('centroDesde' in o) centroDesde = o.centroDesde; if ('mexeuEm' in o) mexeuEm = o.mexeuEm; } } };

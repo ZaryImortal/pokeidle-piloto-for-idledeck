@@ -336,6 +336,7 @@ html[data-piloto-tema="claro"] .plt-janela .plt-tab tbody tr:hover td { backgrou
 .plt-sup-bt svg { width: 14px; height: 14px; flex: none; }
 .plt-sup-bt:hover { filter: brightness(1.12); }
 .plt-sup-bt:active { transform: translateY(1px); }
+.plt-sup-bt:disabled { opacity: .6; cursor: not-allowed; filter: grayscale(.3); pointer-events: none; }
 .plt-sup-bt[aria-expanded="true"] { background: var(--rx); color: #fff; }
 .plt-sup-bt.gira svg { animation: plt-sup-gira .8s linear infinite; }
 @keyframes plt-sup-gira { to { transform: rotate(360deg); } }

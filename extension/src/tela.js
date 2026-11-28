@@ -922,6 +922,7 @@
     const comRaridade = typeof grupo === 'object' && grupo.temRaridade === true;
     const chaveRar = typeof grupo === 'object' ? grupo.chaveRar : null;
     const rarAtual = (chaveRar && b && b[chaveRar]) || (grupo && grupo.padraoRar) || 'comum';
+    const sufixoPedra = chave === 'vendaStones' ? ' (Mantém 2 de cada tipo)' : '';
 
     const seletorRaridade = comRaridade ? `
       <div class="r-sublinha-rar">
@@ -939,8 +940,8 @@
           <span class="r-nome-venda">${escH(rotulo)}</span>
           <span class="r-seg-3" role="group">
             <button type="button" class="r-bt-3${valorAtual === 'off' ? ' on' : ''}" data-cfg3="${chave}" data-val="off" title="Não vender">Off</button>
-            <button type="button" class="r-bt-3${valorAtual === 'orb' ? ' on' : ''}" data-cfg3="${chave}" data-val="orb" title="Vender por Gemas">Gemas</button>
-            <button type="button" class="r-bt-3${valorAtual === 'gold' ? ' on' : ''}" data-cfg3="${chave}" data-val="gold" title="Vender por Ouro">Ouro</button>
+            <button type="button" class="r-bt-3${valorAtual === 'orb' ? ' on' : ''}" data-cfg3="${chave}" data-val="orb" title="Vender por Gemas${sufixoPedra}">Gemas</button>
+            <button type="button" class="r-bt-3${valorAtual === 'gold' ? ' on' : ''}" data-cfg3="${chave}" data-val="gold" title="Vender por Ouro${sufixoPedra}">Ouro</button>
           </span>
         </div>`;
     }
@@ -951,8 +952,8 @@
           <span class="r-nome-venda">${escH(rotulo)}</span>
           <span class="r-seg-3" role="group">
             <button type="button" class="r-bt-3${valorAtual === 'off' ? ' on' : ''}" data-cfg3="${chave}" data-val="off" title="Não vender">Off</button>
-            <button type="button" class="r-bt-3${valorAtual === 'orb' ? ' on' : ''}" data-cfg3="${chave}" data-val="orb" title="Vender por Gemas">Gemas</button>
-            <button type="button" class="r-bt-3${valorAtual === 'gold' ? ' on' : ''}" data-cfg3="${chave}" data-val="gold" title="Vender por Ouro">Ouro</button>
+            <button type="button" class="r-bt-3${valorAtual === 'orb' ? ' on' : ''}" data-cfg3="${chave}" data-val="orb" title="Vender por Gemas${sufixoPedra}">Gemas</button>
+            <button type="button" class="r-bt-3${valorAtual === 'gold' ? ' on' : ''}" data-cfg3="${chave}" data-val="gold" title="Vender por Ouro${sufixoPedra}">Ouro</button>
           </span>
         </div>
         ${seletorRaridade}

@@ -331,10 +331,34 @@
       let d = {};
       try { d = JSON.parse(ev.detail) || {}; } catch { return; }
       const tipo = { checar: 'upd:checar', aplicar: 'upd:aplicar', dispensar: 'upd:dispensar' }[d.acao];
-      if (!tipo || !storage()) return;
-      chrome.runtime.sendMessage({ tipo, versao: typeof d.versao === 'string' ? d.versao : null, limparAviso: d.limparAviso === true, minMs: Number.isFinite(Number(d.minMs)) ? Math.min(Math.max(0, Number(d.minMs)), 3_600_000) : 0 })
-        .then((r) => { document.dispatchEvent(new CustomEvent('piloto:upd-resposta', { detail: JSON.stringify({ acao: d.acao, r: r && r.dados }) })); lerUpd(); })
-        .catch((e) => { document.dispatchEvent(new CustomEvent('piloto:upd-resposta', { detail: JSON.stringify({ acao: d.acao, erro: String(e && e.message || e) }) })); });
+      if (!tipo) return;
+      if (!storage()) {
+        document.dispatchEvent(new CustomEvent('piloto:upd-resposta', { detail: JSON.stringify({ acao: d.acao, erro: 'Sem conexão com a extensão' }) }));
+        return;
+      }
+      const msg = { tipo, versao: typeof d.versao === 'string' ? d.versao : null, limparAviso: d.limparAviso === true, minMs: Number.isFinite(Number(d.minMs)) ? Math.min(Math.max(0, Number(d.minMs)), 3_600_000) : 0 };
+      let respondido = false;
+      const responder = (r, err) => {
+        if (respondido) return;
+        respondido = true;
+        if (err) {
+          document.dispatchEvent(new CustomEvent('piloto:upd-resposta', { detail: JSON.stringify({ acao: d.acao, erro: String(err && err.message || err) }) }));
+        } else {
+          document.dispatchEvent(new CustomEvent('piloto:upd-resposta', { detail: JSON.stringify({ acao: d.acao, r: r && r.dados }) }));
+          lerUpd();
+        }
+      };
+      try {
+        const p = chrome.runtime.sendMessage(msg, (res) => {
+          const err = chrome.runtime.lastError;
+          responder(res, err);
+        });
+        if (p && typeof p.then === 'function') {
+          p.then((res) => responder(res, null)).catch((e) => responder(null, e));
+        }
+      } catch (e) {
+        responder(null, e);
+      }
     });
     setTimeout(lerUpd, 1500);
     // 1.31 (regra 12): o "já viu" do guia de primeiro uso e das novidades, no storage.local

@@ -27,6 +27,36 @@
       { t: 'Ayuda siempre a mano', x: 'El ? de cada fila explica lo que hace. Debajo del menú están Reportar error, Buscar actualización y el idioma. Esta guía vuelve con el botón ? de arriba.' },
     ],
     novidades: {
+      '1.53.20': [
+        "Buscar actualización: corregido bloqueo en 'buscando…' en IdleDeck con protección de tiempo de espera y comunicación IPC robusta.",
+        "Compatibilidad con IdleDeck: corregida recursión en el service worker e importación de módulos de estadísticas/historial."
+      ],
+      '1.53.19': [
+        "Buscar actualización: añadido retraso de 30 s con cuenta regresiva entre búsquedas manuales para evitar el límite de peticiones (rate-limit) en GitHub.",
+        "El botón de búsqueda se deshabilita temporalmente durante el enfriamiento para evitar clics repetidos."
+      ],
+      '1.53.18': [
+        "Verificador de actualizaciones: consulta directa a la rama principal (main) del repositorio ZaryImortal/pokeidle-piloto-for-idledeck, funcionando sin depender de releases de GitHub.",
+        "Soporte para objetos ligados a la cuenta (juego v1.474): nunca intenta revender objetos comprados en el Mercado, preservando los drops de la cacería para venta.",
+        "Firma del panel: 'hecho por Dreds & Zary'."
+      ],
+      '1.53.17': [
+        "Objetos ligados a la cuenta (juego v1.474): soporte oficial para itensPresos. El juego impide revender objetos comprados en el Mercado ('ligados a tu cuenta: se pueden usar, no anunciar'); el Piloto ahora descuenta los objetos ligados y nunca intenta anunciarlos.",
+        "Tratamiento de error de anuncio: detección de market.itemPreso con bloqueo de reintentos.",
+        "Repositorio y firma: actualizado repositorio a ZaryImortal/pokeidle-piloto-for-idledeck y firma del panel a 'hecho por Dreds & Zary'."
+      ],
+      '1.53.16': [
+        "Reventa de piedras: la compra automática que quedaba 'sin respuesta' se contaba como tuya y nunca se revendía — solo salían las piedras soltadas en la cacería. Ahora el radar reconoce esa compra y revende lo que compró barato, manteniendo la reserva de 2 de cada tipo y lo que compraste a mano.",
+        "Reparación única del libro de compras a mano: las piedras compradas baratas por el radar se anuncian otra vez."
+      ],
+      '1.53.15': [
+        "Vender Stones: la sugerencia de los botones Gemas y Oro ahora muestra '(Mantiene 2 de cada tipo)', explicando la reserva automática de seguridad para evolución."
+      ],
+      '1.53.14': [
+        "Persistencia en modo Automático: volver a activar el modo Automático o reconectar ya no sobrescribe opciones que apagaste (como 'Armar equipo solo', 'Hacer solo', 'Cambio de hunt', 'Rotación', 'Torneos', etc.).",
+        "Protección contra desconexión: 'Cazar el meta' y 'Hacer solo' comprueban conexión activa con el juego y no se disparan mientras esté desconectado.",
+        "Perfil del Radar actualizado para mantener preferencias guardadas al reactivar el modo Automático."
+      ],
       '1.53.13': [
         "Corrección principal: las elecciones [Off | Gemas | Oro] de ventas ahora se guardan de verdad (antes el clic solo cambiaba el color).",
         "Las rarezas y las elecciones de venta ya no vuelven a Off al recargar la página.",

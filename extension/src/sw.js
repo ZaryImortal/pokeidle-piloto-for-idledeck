@@ -13,7 +13,13 @@
 // usa window nem DOM.
 // No Firefox, o namespace browser.* devolve promise em todas as APIs: usa ele.
 if (typeof browser !== 'undefined' && browser && browser.runtime && globalThis.chrome !== browser) { try { globalThis.chrome = browser; } catch { /* fica o chrome.* */ } }
-if (typeof importScripts === 'function') importScripts('lib/estatistica.js', 'lib/historico.js', 'lib/csv.js', 'lib/compra.js', 'lib/lucro.js');
+if (typeof importScripts === 'function') {
+  try {
+    importScripts('/src/lib/estatistica.js', '/src/lib/historico.js', '/src/lib/csv.js', '/src/lib/compra.js', '/src/lib/lucro.js');
+  } catch {
+    importScripts('lib/estatistica.js', 'lib/historico.js', 'lib/csv.js', 'lib/compra.js', 'lib/lucro.js');
+  }
+}
 const NO_FIREFOX = typeof chrome.runtime.getBrowserInfo === 'function';
 
 const H = self.RadarHistorico;
@@ -195,6 +201,24 @@ async function listarAlertas(limite = 200) {
       const cursor = req.result;
       if (!cursor || saida.length >= limite) { resolver(saida); return; }
       saida.push(cursor.value);
+      cursor.continue();
+    };
+  }));
+}
+
+// 1.53.16: só os avisos de verdade (sem os "quase aviso", que são muitos e nunca compram). O livro
+// dos comprados à mão precisa enxergar as compras automáticas antigas mesmo com o banco cheio.
+async function listarAvisos(limite = 2000) {
+  const desde = Date.now() - 30 * 24 * HORA_MS;
+  const TETO_VARREDURA = 30000; // muitos "quase aviso" no caminho: não varre o banco inteiro
+  return transacao(['alertas'], 'readonly', (tx) => new Promise((resolver) => {
+    const saida = [];
+    let vistos = 0;
+    const req = tx.objectStore('alertas').index('porEm').openCursor(null, 'prev');
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor || saida.length >= limite || ++vistos > TETO_VARREDURA || (cursor.value && cursor.value.em < desde)) { resolver(saida); return; }
+      if (!ehQuase(cursor.value)) saida.push(cursor.value);
       cursor.continue();
     };
   }));
@@ -479,7 +503,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
 //   arquivos. "Atualizar" baixa o zip do Release; quando os arquivos novos chegam na pasta (zip
 //   extraído por cima, ou gravados pela IA), a extensão percebe em até 1 min e se recarrega — sem ↻.
 // - Depois de recarregar, as abas do jogo recarregam (o Piloto volta sozinho no modo em que estava).
-const REPO = 'DredsGG/pokeidle-piloto';
+const REPO = 'ZaryImortal/pokeidle-piloto-for-idledeck';
 const CHAVE_UPD = 'piloto:update';
 const CHECAR_A_CADA_MIN = 30; // 1.34 (regra 14): a cada 30 min; a página também pede ao abrir e ao voltar para a aba
 const versaoAtual = () => chrome.runtime.getManifest().version;
@@ -502,28 +526,62 @@ async function checarUpd() {
   // Firefox instalado pelo .xpi assinado atualiza sozinho pelo update_url: lá o aviso solto não aparece
   const base = { checadoEm: Date.now(), atual: cur, instalacao, autoAtualiza: NO_FIREFOX && instalacao === 'normal' };
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    const ultima = String(j.tag_name || '').replace(/^v/i, '');
-    const assets = j.assets || [];
-    const link = (re) => assets.find((a) => re.test(a.name))?.browser_download_url || null;
-    // o mesmo zip serve para todos; no Firefox, o .xpi assinado pela Mozilla (instala com um clique)
-    const zip = link(/\.zip$/i);
-    const xpi = NO_FIREFOX ? link(/\.xpi$/i) : null;
+    let ultima = '';
+    let pagina = `https://github.com/${REPO}`;
+    let zip = `https://github.com/${REPO}/archive/refs/heads/main.zip`;
+    let xpi = null;
+    let notas = '';
+    let titulo = '';
+
+    // 1. Tenta direto do manifest no branch main (para repositórios sem releases) com timeout de 8 s
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      const rManifest = await fetch(`https://raw.githubusercontent.com/${REPO}/main/extension/manifest.json`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      if (tid) clearTimeout(tid);
+      if (rManifest.ok) {
+        const m = await rManifest.json();
+        ultima = String(m.version || '').replace(/^v/i, '');
+        titulo = `PokeIdle Piloto v${ultima}`;
+      }
+    } catch { /* fallback abaixo */ }
+
+    if (!ultima) {
+      // Fallback para releases do GitHub caso existam com timeout de 8 s
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+        const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+        if (tid) clearTimeout(tid);
+        if (r.ok) {
+          const j = await r.json();
+          ultima = String(j.tag_name || '').replace(/^v/i, '');
+          const assets = j.assets || [];
+          const link = (re) => assets.find((a) => re.test(a.name))?.browser_download_url || null;
+          zip = link(/\.zip$/i) || zip;
+          xpi = NO_FIREFOX ? link(/\.xpi$/i) : null;
+          pagina = j.html_url || pagina;
+          titulo = String(j.name || '').slice(0, 120);
+          notas = String(j.body || '').slice(0, 4000);
+        }
+      } catch { /* segue */ }
+    }
+
     const disponivel = !!ultima && cmpVer(ultima, cur) > 0;
-    const titulo = String(j.name || '').slice(0, 120);
-    return gravarUpd({ ...base, titulo, urgente: /URGENTE/i.test(titulo), ultima, notas: String(j.body || '').slice(0, 4000), pagina: j.html_url || null, zip, xpi, disponivel, mudancas: disponivel ? await mudancasAte(ultima, cur) : null, erro: null });
+    return gravarUpd({ ...base, titulo, urgente: /URGENTE/i.test(titulo), ultima, notas, pagina, zip, xpi, disponivel, mudancas: disponivel ? await mudancasAte(ultima, cur) : null, erro: null });
   } catch (e) {
     return gravarUpd({ ...base, erro: String(e && e.message || e) });
   }
 }
-// 1.32.2 (regra 14): o que mudou, nos três idiomas, vem do changelog.json da tag do Release (o mesmo
-// texto do quadro de Novidades). Junta as versões entre a instalada e a nova, da mais nova para trás.
-// Release antigo sem o arquivo: null (o quadro usa as notas do Release).
+// 1.32.2 (regra 14): o que mudou, nos três idiomas, vem do changelog.json da tag do Release ou da main
+// (o mesmo texto do quadro de Novidades). Junta as versões entre a instalada e a nova, da mais nova para trás.
 async function mudancasAte(ultima, cur) {
   try {
-    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/v${encodeURIComponent(ultima)}/extension/changelog.json`, { cache: 'no-store' });
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+    let r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/extension/changelog.json`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    if (!r.ok) r = await fetch(`https://raw.githubusercontent.com/${REPO}/v${encodeURIComponent(ultima)}/extension/changelog.json`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    if (tid) clearTimeout(tid);
     if (!r.ok) return null;
     const j = await r.json();
     const versoes = Object.keys(j && j.versoes || {}).filter((v) => cmpVer(v, cur) > 0 && cmpVer(v, ultima) <= 0).sort((a, b) => cmpVer(b, a));
@@ -539,7 +597,7 @@ async function aplicarUpd() {
     // assinado (instalado pelo .xpi): o Firefox atualiza sozinho pelo update_url; o botão abre o .xpi
     // novo e o Firefox pergunta se quer instalar. Temporário (about:debugging): baixa o zip novo.
     const temp = await tipoInstalacao() !== 'normal';
-    const url = (!temp && st.xpi) || st.zip || st.pagina || `https://github.com/${REPO}/releases/latest`;
+    const url = (!temp && st.xpi) || st.zip || st.pagina || `https://github.com/${REPO}`;
     await chrome.tabs.create({ url, active: !temp });
     await gravarUpd({ baixadoEm: Date.now() });
     return { modo: temp ? 'firefox-temporario' : 'firefox', status: 'baixado' };
@@ -549,7 +607,7 @@ async function aplicarUpd() {
     if (res.status === 'update_available') { setTimeout(() => chrome.runtime.reload(), 1500); return { modo: 'loja', status: 'aplicando' }; }
     return { modo: 'loja', status: res.status };
   }
-  const url = st.zip || st.pagina || `https://github.com/${REPO}/releases/latest`;
+  const url = st.zip || st.pagina || `https://github.com/${REPO}`;
   await chrome.tabs.create({ url, active: false });
   await gravarUpd({ baixadoEm: Date.now() });
   return { modo: 'download', status: 'baixado' };
@@ -628,6 +686,7 @@ const ACOES = {
   'alerta:registrar': (m) => registrarAlerta(m.alerta),
   'alerta:atualizar': (m) => atualizarAlerta(m.chave, m.campos || {}),
   'alertas:listar': (m) => listarAlertas(m.limite),
+  'alertas:avisos': (m) => listarAvisos(m.limite),
   'alertas:recentes': () => anunciosRecentes(),
   'alertas:csv': async () => Csv.paraCsv(await listarAlertas(10000), COLUNAS_CSV),
   'sorteios:metricas': async () => Compra.metricasDeSorteio(await listarAlertas(10000)),
@@ -671,13 +730,11 @@ const ACOES = {
   // cada vez (duas abas do jogo não abrem a mesma sala duas vezes).
   'plateia:abrir': (m) => (filaPlateia = filaPlateia.then(() => abrirSalasPlateia(m)).catch((e) => { erro(e); return []; })),
   // 1.34: a página pede ao abrir e ao voltar para a aba (minMs: no máximo uma vez a cada 10 min);
-  // o botão "Procurar atualização" pede sem minMs (na hora)
+  // se foi checado há menos de 15 s, reaproveita o resultado em vez de bater no GitHub de novo
   'upd:checar': async (m) => {
-    const minMs = Number(m && m.minMs) || 0;
-    if (minMs > 0) {
-      const { [CHAVE_UPD]: atual = {} } = await chrome.storage.local.get(CHAVE_UPD);
-      if (Date.now() - (Number(atual.checadoEm) || 0) < minMs) return atual;
-    }
+    const minMs = Math.max(15_000, Number(m && m.minMs) || 0);
+    const { [CHAVE_UPD]: atual = {} } = await chrome.storage.local.get(CHAVE_UPD);
+    if (atual.checadoEm && Date.now() - (Number(atual.checadoEm) || 0) < minMs) return atual;
     return checarUpd();
   },
   'upd:aplicar': () => aplicarUpd(),

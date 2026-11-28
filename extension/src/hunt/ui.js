@@ -449,7 +449,7 @@
               <span class="plt-cats-fim"></span>
               <div class="plt-suporte-bts" data-suporte-bts></div>
               ${PIH.idioma ? PIH.idioma.bandeiras() : ''}
-              <a class="plt-assinatura" href="https://github.com/DredsGG" target="_blank" rel="noopener noreferrer" title="Abrir o GitHub do Dreds" aria-label="Feito por Dreds: abrir o GitHub"><i class="plt-rebite" aria-hidden="true"></i><small>feito por</small><b>Dreds</b><em data-versao></em><i class="plt-rebite" aria-hidden="true"></i></a>
+              <a class="plt-assinatura" href="https://github.com/ZaryImortal/pokeidle-piloto-for-idledeck" target="_blank" rel="noopener noreferrer" title="Abrir o GitHub" aria-label="Feito por Dreds & Zary: abrir o GitHub"><i class="plt-rebite" aria-hidden="true"></i><small>feito por</small><b>Dreds & Zary</b><em data-versao></em><i class="plt-rebite" aria-hidden="true"></i></a>
             </nav>
             <div class="cfg-paineis">
               <section class="cfg-painel plt-aba" role="tabpanel">
@@ -671,7 +671,7 @@
     if (nc) { const d = cof?.desligados?.length ?? 0; nc.hidden = !d; nc.textContent = d ? '!' : ''; }
     const v = document.documentElement.dataset.pilotoVersao;
     const campoV = painel.querySelector('[data-versao]');
-    if (v && campoV && !campoV.textContent) { campoV.textContent = `v${v}`; campoV.closest('a').title = `PokeIdle Piloto v${v} · abrir o GitHub do Dreds`; }
+    if (v && campoV && !campoV.textContent) { campoV.textContent = `v${v}`; campoV.closest('a').title = `PokeIdle Piloto v${v} · abrir o GitHub`; }
   }
   function pintarCabecalho(aba) {
     const def = ABAS.find(([k]) => k === aba) ?? ABAS[0];

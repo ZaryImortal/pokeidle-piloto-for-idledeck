@@ -170,7 +170,14 @@
     if (v) { ultima = 0; setTimeout(() => conferir(true).catch(() => {}), 500); }
   }
   // Perfil do Auto: liga
-  function aplicar(m) { if (m && typeof m.ligado === 'boolean') { cfg.ligado = m.ligado; gravar(); if (m.ligado) ultima = 0; } }
+  // 1.53.14: respeita o que o usuário configurou (não sobrescreve false com true ao religar/reconectar).
+  function aplicar(m, forcar = false) {
+    const s = (() => { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null') || {}; } catch { return {}; } })();
+    const salvo = typeof s.ligado === 'boolean';
+    if (m && typeof m.ligado === 'boolean') {
+      if (forcar || !salvo) { cfg.ligado = m.ligado; gravar(); if (m.ligado) ultima = 0; }
+    }
+  }
 
   PIH.torneio = { linha, definir, aplicar, conferir: () => conferir(true), abertas, _interno: { cfg: () => cfg, esperando } };
 })(globalThis);
